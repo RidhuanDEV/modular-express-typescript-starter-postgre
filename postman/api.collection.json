@@ -1,24 +1,149 @@
 {
   "info": {
-    "name": "API Collection",
+    "name": "Modular Express API",
+    "description": "Mirrors the endpoint registry (src/core/http/endpoint-registry.ts); tests/postman-collection.test.mjs fails when they drift. Log in first: the login request stores {{token}} and {{refreshToken}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000/api"
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "email",
+      "value": "admin@example.com"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "newEmail",
+      "value": "new.user@example.com"
+    },
+    {
+      "key": "newPassword",
+      "value": "change-me-123"
     },
     {
       "key": "token",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "roleId",
+      "value": ""
+    },
+    {
+      "key": "permissionId",
       "value": ""
     }
   ],
   "item": [
     {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Process liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/live",
+              "host": ["{{baseUrl}}"],
+              "path": ["live"]
+            }
+          }
+        },
+        {
+          "name": "Required dependency readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ready",
+              "host": ["{{baseUrl}}"],
+              "path": ["ready"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Docs",
+      "item": [
+        {
+          "name": "OpenAPI specification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/docs/openapi.json",
+              "host": ["{{baseUrl}}"],
+              "path": ["docs", "openapi.json"]
+            }
+          }
+        },
+        {
+          "name": "Module OpenAPI specification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/docs/specs/:module.json",
+              "host": ["{{baseUrl}}"],
+              "path": ["docs", "specs", ":module.json"],
+              "variable": [
+                {
+                  "key": "module.json",
+                  "value": "{{id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API documentation UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["docs"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Auth",
       "item": [
         {
-          "name": "Register",
+          "name": "Register account",
           "request": {
             "method": "POST",
             "header": [
@@ -28,18 +153,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\"\n}",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"{{newPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -50,20 +170,6 @@
         },
         {
           "name": "Login",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const json = pm.response.json();",
-                  "if (json.data && json.data.token) {",
-                  "  pm.collectionVariables.set('token', json.data.token);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
           "request": {
             "method": "POST",
             "header": [
@@ -73,18 +179,93 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set(\"token\", data.token);",
+                  "// Absent when REFRESH_TOKEN_TRANSPORT=cookie (the cookie jar keeps it instead).",
+                  "if (data && data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate refresh token and issue a new access token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "refresh"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set(\"token\", data.token);",
+                  "// Absent when REFRESH_TOKEN_TRANSPORT=cookie (the cookie jar keeps it instead).",
+                  "if (data && data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -94,7 +275,7 @@
           }
         },
         {
-          "name": "Get Current User",
+          "name": "Current user",
           "request": {
             "method": "GET",
             "header": [
@@ -104,14 +285,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
             }
           }
         }
@@ -121,7 +297,7 @@
       "name": "User",
       "item": [
         {
-          "name": "List User",
+          "name": "List users",
           "request": {
             "method": "GET",
             "header": [
@@ -131,13 +307,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users?page=1&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ],
+              "raw": "{{baseUrl}}/api/users?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
               "query": [
                 {
                   "key": "page",
@@ -152,7 +324,7 @@
           }
         },
         {
-          "name": "Get User",
+          "name": "Get user",
           "request": {
             "method": "GET",
             "header": [
@@ -162,19 +334,20 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                ":id"
+              "raw": "{{baseUrl}}/api/users/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             }
           }
         },
         {
-          "name": "Create User",
+          "name": "Create user",
           "request": {
             "method": "POST",
             "header": [
@@ -188,17 +361,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"roleId\": \"<role-uuid>\"\n}",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"{{newPassword}}\",\n  \"roleId\": \"{{roleId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -208,9 +377,9 @@
           }
         },
         {
-          "name": "Update User",
+          "name": "Update user",
           "request": {
-            "method": "PUT",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
@@ -222,18 +391,19 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                ":id"
+              "raw": "{{baseUrl}}/api/users/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"updated@example.com\",\n  \"roleId\": \"<role-uuid>\"\n}",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"roleId\": \"{{roleId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -243,7 +413,7 @@
           }
         },
         {
-          "name": "Delete User",
+          "name": "Delete user",
           "request": {
             "method": "DELETE",
             "header": [
@@ -253,13 +423,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                ":id"
+              "raw": "{{baseUrl}}/api/users/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             }
           }
@@ -270,7 +441,7 @@
       "name": "Roles",
       "item": [
         {
-          "name": "List Roles",
+          "name": "List roles",
           "request": {
             "method": "GET",
             "header": [
@@ -280,50 +451,37 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/roles?page=1&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles"
-              ],
-              "query": [
+              "raw": "{{baseUrl}}/api/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Get role",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/roles/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles", ":id"],
+              "variable": [
                 {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "10"
+                  "key": "id",
+                  "value": "{{id}}"
                 }
               ]
             }
           }
         },
         {
-          "name": "Get Role",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/roles/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles",
-                ":id"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Role",
+          "name": "Create role",
           "request": {
             "method": "POST",
             "header": [
@@ -337,17 +495,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/roles",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles"
-              ]
+              "raw": "{{baseUrl}}/api/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"editor\"\n}",
+              "raw": "{\n  \"name\": \"example_name\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -357,9 +511,9 @@
           }
         },
         {
-          "name": "Update Role",
+          "name": "Update role",
           "request": {
-            "method": "PUT",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
@@ -371,18 +525,19 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/roles/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles",
-                ":id"
+              "raw": "{{baseUrl}}/api/roles/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"moderator\"\n}",
+              "raw": "{\n  \"name\": \"example_name\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -392,7 +547,7 @@
           }
         },
         {
-          "name": "Delete Role",
+          "name": "Delete role",
           "request": {
             "method": "DELETE",
             "header": [
@@ -402,21 +557,22 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/roles/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles",
-                ":id"
+              "raw": "{{baseUrl}}/api/roles/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             }
           }
         },
         {
-          "name": "Assign Permissions to Role",
+          "name": "Assign permissions",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
@@ -428,19 +584,19 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/roles/:id/permissions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles",
-                ":id",
-                "permissions"
+              "raw": "{{baseUrl}}/api/roles/:id/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles", ":id", "permissions"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"permissionIds\": [\"<permission-uuid-1>\", \"<permission-uuid-2>\"]\n}",
+              "raw": "{\n  \"permissionIds\": [\n    \"{{permissionId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -455,7 +611,7 @@
       "name": "Permissions",
       "item": [
         {
-          "name": "List Permissions",
+          "name": "List permissions",
           "request": {
             "method": "GET",
             "header": [
@@ -465,50 +621,37 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/permissions?page=1&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "permissions"
-              ],
-              "query": [
+              "raw": "{{baseUrl}}/api/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permissions"]
+            }
+          }
+        },
+        {
+          "name": "Get permission",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/permissions/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permissions", ":id"],
+              "variable": [
                 {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "10"
+                  "key": "id",
+                  "value": "{{id}}"
                 }
               ]
             }
           }
         },
         {
-          "name": "Get Permission",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/permissions/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "permissions",
-                ":id"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Permission",
+          "name": "Create permission",
           "request": {
             "method": "POST",
             "header": [
@@ -522,17 +665,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/permissions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "permissions"
-              ]
+              "raw": "{{baseUrl}}/api/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permissions"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"create_resource\"\n}",
+              "raw": "{\n  \"name\": \"example_name\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -542,9 +681,9 @@
           }
         },
         {
-          "name": "Update Permission",
+          "name": "Update permission",
           "request": {
-            "method": "PUT",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
@@ -556,18 +695,19 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/permissions/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "permissions",
-                ":id"
+              "raw": "{{baseUrl}}/api/permissions/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permissions", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"view_resource\"\n}",
+              "raw": "{\n  \"name\": \"example_name\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -577,7 +717,7 @@
           }
         },
         {
-          "name": "Delete Permission",
+          "name": "Delete permission",
           "request": {
             "method": "DELETE",
             "header": [
@@ -587,13 +727,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/permissions/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "permissions",
-                ":id"
+              "raw": "{{baseUrl}}/api/permissions/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permissions", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             }
           }
@@ -601,124 +742,39 @@
       ]
     },
     {
-      "name": "Product",
+      "name": "Upload",
       "item": [
         {
-          "name": "List Product",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/products?page=1&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Product",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/products/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products",
-                ":id"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Product",
+          "name": "Upload file",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/products",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products"
-              ]
+              "raw": "{{baseUrl}}/api/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "upload"]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
                 }
-              }
+              ]
             }
           }
         },
         {
-          "name": "Update Product",
+          "name": "Get file metadata",
           "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/products/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products",
-                ":id"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Product",
-          "request": {
-            "method": "DELETE",
+            "method": "GET",
             "header": [
               {
                 "key": "Authorization",
@@ -726,13 +782,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/products/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products",
-                ":id"
+              "raw": "{{baseUrl}}/api/upload/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "upload", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
             }
           }
@@ -740,53 +797,10 @@
       ]
     },
     {
-      "name": "Category",
+      "name": "Notifications",
       "item": [
         {
-          "name": "List Category",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/categories?page=1&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Category",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/categories/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories",
-                ":id"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Category",
+          "name": "Create notification",
           "request": {
             "method": "POST",
             "header": [
@@ -800,17 +814,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/categories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories"
-              ]
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "notifications"]
             },
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"recipientId\": \"{{userId}}\",\n  \"title\": \"example_title\",\n  \"body\": \"example_body\",\n  \"sendEmail\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -820,44 +830,26 @@
           }
         },
         {
-          "name": "Update Category",
+          "name": "List own notifications",
           "request": {
-            "method": "PUT",
+            "method": "GET",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/categories/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories",
-                ":id"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "notifications"]
             }
           }
         },
         {
-          "name": "Delete Category",
+          "name": "Mark own notification read",
           "request": {
-            "method": "DELETE",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
@@ -865,14 +857,32 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/categories/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories",
-                ":id"
+              "raw": "{{baseUrl}}/api/notifications/:id/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "notifications", ":id", "read"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}"
+                }
               ]
+            }
+          }
+        },
+        {
+          "name": "Stream own notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/stream",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "notifications", "stream"]
             }
           }
         }
