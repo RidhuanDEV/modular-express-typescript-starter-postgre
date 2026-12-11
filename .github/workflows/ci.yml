@@ -26,8 +26,8 @@ jobs:
       DATABASE_URL: mysql://backend:ci-mysql-fixture@127.0.0.1:3306/backend
       JWT_SECRET: ci_only_secret_at_least_32_characters_long
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -58,8 +58,8 @@ jobs:
       PG_TEST_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable
       JWT_SECRET: ci_only_secret_at_least_32_characters_long
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
