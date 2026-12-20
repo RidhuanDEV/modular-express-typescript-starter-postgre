@@ -4,6 +4,7 @@ import cors from "cors";
 import { configureZodLocale } from "./core/validation/zod-error-map.js";
 import { requestIdMiddleware } from "./core/middleware/request-id.middleware.js";
 import { accessLogMiddleware } from "./core/middleware/access-log.middleware.js";
+import { HttpError } from "./core/errors/http-error.js";
 import { errorMiddleware } from "./core/middleware/error.middleware.js";
 import { setupSwagger } from "./docs/swagger.js";
 import {
@@ -57,7 +58,6 @@ app.use(
   }),
 );
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(requestIdMiddleware);
 app.use(accessLogMiddleware);
 
@@ -87,6 +87,10 @@ registerNotificationRoutes(app);
 // @feature:notifications:end
 assertEndpointCoverage();
 
+// Unknown routes return the JSON envelope instead of the Express HTML page.
+app.use((_req, _res, next) => {
+  next(HttpError.notFound());
+});
 app.use(errorMiddleware);
 
 export { app };
