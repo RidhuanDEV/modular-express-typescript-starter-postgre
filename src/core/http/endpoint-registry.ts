@@ -117,6 +117,11 @@ const safeAuthUser = z.object({
   createdAt: isoDate,
   updatedAt: isoDate,
 });
+const currentUser = safeAuthUser.extend({
+  // @feature:rbac:start
+  permissions: z.array(z.string()),
+  // @feature:rbac:end
+});
 // refreshToken is omitted when REFRESH_TOKEN_TRANSPORT=cookie (sent as an httpOnly cookie).
 const authTokens = z.object({
   token: z.string(),
@@ -320,7 +325,7 @@ export const endpointRegistry = {
     rateLimit: "internal",
     cache: "off",
     status: 200,
-    response: success(safeAuthUser),
+    response: success(currentUser),
   },
   "user.list": {
     method: "GET",
