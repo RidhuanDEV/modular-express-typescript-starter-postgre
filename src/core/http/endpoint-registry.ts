@@ -42,6 +42,11 @@ export type InternalAccess = {
   // @feature:rbac:start
   permission?: PermissionName;
   // @feature:rbac:end
+  /**
+   * Check the user and permissions in the database on every call instead of the
+   * access cache. Set it on sensitive actions such as access changes, payments or refunds.
+   */
+  live?: true;
 };
 // @feature:auth:end
 export type Access =
@@ -374,6 +379,7 @@ export const endpointRegistry = {
     summary: "Create user",
     access: {
       kind: "internal",
+      live: true,
       // @feature:rbac:start
       permission: "manage_users",
       // @feature:rbac:end
@@ -393,6 +399,7 @@ export const endpointRegistry = {
     summary: "Update user",
     access: {
       kind: "internal",
+      live: true,
       // @feature:rbac:start
       permission: "manage_users",
       // @feature:rbac:end
@@ -413,6 +420,7 @@ export const endpointRegistry = {
     summary: "Delete user",
     access: {
       kind: "internal",
+      live: true,
       // @feature:rbac:start
       permission: "manage_users",
       // @feature:rbac:end
@@ -459,7 +467,7 @@ export const endpointRegistry = {
     path: "/api/roles",
     module: "roles",
     summary: "Create role",
-    access: { kind: "internal", permission: "manage_roles" },
+    access: { kind: "internal", live: true, permission: "manage_roles" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -473,7 +481,7 @@ export const endpointRegistry = {
     path: "/api/roles/:id",
     module: "roles",
     summary: "Update role",
-    access: { kind: "internal", permission: "manage_roles" },
+    access: { kind: "internal", live: true, permission: "manage_roles" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -488,7 +496,7 @@ export const endpointRegistry = {
     path: "/api/roles/:id",
     module: "roles",
     summary: "Delete role",
-    access: { kind: "internal", permission: "manage_roles" },
+    access: { kind: "internal", live: true, permission: "manage_roles" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -502,7 +510,7 @@ export const endpointRegistry = {
     path: "/api/roles/:id/permissions",
     module: "roles",
     summary: "Assign permissions",
-    access: { kind: "internal", permission: "manage_roles" },
+    access: { kind: "internal", live: true, permission: "manage_roles" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -544,7 +552,7 @@ export const endpointRegistry = {
     path: "/api/permissions",
     module: "permissions",
     summary: "Create permission",
-    access: { kind: "internal", permission: "manage_permissions" },
+    access: { kind: "internal", live: true, permission: "manage_permissions" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -558,7 +566,7 @@ export const endpointRegistry = {
     path: "/api/permissions/:id",
     module: "permissions",
     summary: "Update permission",
-    access: { kind: "internal", permission: "manage_permissions" },
+    access: { kind: "internal", live: true, permission: "manage_permissions" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
@@ -573,7 +581,7 @@ export const endpointRegistry = {
     path: "/api/permissions/:id",
     module: "permissions",
     summary: "Delete permission",
-    access: { kind: "internal", permission: "manage_permissions" },
+    access: { kind: "internal", live: true, permission: "manage_permissions" },
     audit: "required",
     rateLimit: "internal",
     cache: "off",
